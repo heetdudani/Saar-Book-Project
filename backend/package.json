@@ -1,0 +1,25 @@
+{
+  "name": "saarbooks-store-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/seed.js --if-empty",
+    "dev": "next dev -p 4000",
+    "build": "next build",
+    "prestart": "node scripts/seed.js --if-empty",
+    "start": "next start -p 4000",
+    "seed": "node scripts/seed.js --reset"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^12.11.1",
+    "jose": "^5.10.0",
+    "next": "14.2.35",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
