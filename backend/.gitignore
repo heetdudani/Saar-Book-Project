@@ -1,6 +1,8 @@
 node_modules
 .next
-data/*.db*
-uploads/*
-!uploads/.gitkeep
 .env.local
+# The sample database and product images ARE committed (backend/data/store.db, backend/uploads/).
+# SQLite's temporary side files are not: stop the API before committing so store.db holds everything.
+data/*.db-shm
+data/*.db-wal
+data/*.db-journal

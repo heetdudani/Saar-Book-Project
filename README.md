@@ -14,9 +14,8 @@ Requires **Node.js 20 or newer**. Run the API and the website in two terminals:
 ```bash
 # terminal 1 — API
 cd backend
-# unzip data.zip here, inside the backend folder → backend/data + backend/uploads
 npm install
-npm run dev        # http://localhost:4000
+npm run dev        # http://localhost:4000 (uses backend/data/store.db)
 
 # terminal 2 — website
 cd frontend
@@ -24,7 +23,7 @@ npm install
 npm run dev        # open http://localhost:5173
 ```
 
-- **Database and images:** `data.zip` holds two folders, `data` (the database, `store.db`) and `uploads` (product images). Unzip it inside the `backend` folder before the first `npm run dev`, so you get `backend/data/store.db` and `backend/uploads/`. Without it, the first run creates a fresh database and images from the sample data instead.
+- **Database and images are included:** the sample database is at `backend/data/store.db` and the product images are in `backend/uploads/`, so the store works as soon as `npm run dev` starts. If the database file is missing, the first run creates it, and the images, from the sample data.
 - Reset to the original sample data: stop the API, then `cd backend && npm run seed`.
 - Optional settings: copy `backend/.env.example` → `backend/.env.local` and `frontend/.env.example` → `frontend/.env`.
 

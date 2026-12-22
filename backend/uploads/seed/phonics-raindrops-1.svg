@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><rect width="800" height="450" fill="#f4f5f9"/>
+<rect x="30" y="30" width="740" height="390" rx="18" fill="#fff" stroke="#e3e6ee"/><rect x="30" y="30" width="740" height="50" rx="18" fill="#D7262B"/><rect x="30" y="62" width="740" height="18" fill="#D7262B"/>
+<circle cx="60" cy="55" r="7" fill="#fff" opacity=".7"/><circle cx="82" cy="55" r="7" fill="#fff" opacity=".7"/><circle cx="104" cy="55" r="7" fill="#fff" opacity=".7"/>
+<text x="400" y="62" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#fff">Phonics Raindrops</text>
+<text x="60" y="125" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#1c1c24">Sound of the day</text><rect x="60" y="150" width="320" height="230" rx="14" fill="#D7262B" opacity=".18"/><rect x="410" y="150" width="330" height="60" rx="10" fill="#eef1f8"/><rect x="410" y="225" width="330" height="60" rx="10" fill="#eef1f8"/><rect x="410" y="300" width="230" height="60" rx="10" fill="#D7262B"/></svg>
