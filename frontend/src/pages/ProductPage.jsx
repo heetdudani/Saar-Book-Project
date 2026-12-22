@@ -35,6 +35,31 @@ function Gallery({ images, title }) {
   )
 }
 
+/** What this user bought of the product: accounts, how many keys are used, until when */
+function Purchases({ purchases: b }) {
+  if (!b) return null
+  const live = b.activated + b.unused
+  return (
+    <div className="bought">
+      <div className="bought__head">
+        <Icon name="cart" size={16} />
+        <strong>You bought {b.accounts} account{b.accounts > 1 ? 's' : ''}</strong>
+        <span className="fine">in {b.orders.length} order{b.orders.length > 1 ? 's' : ''}</span>
+      </div>
+      <ul className="bought__stats">
+        <li><strong>{b.activated}</strong><span>activated</span></li>
+        <li><strong>{b.unused}</strong><span>unused</span></li>
+        {b.expired > 0 && <li><strong>{b.expired}</strong><span>expired</span></li>}
+        {b.revoked > 0 && <li><strong>{b.revoked}</strong><span>revoked</span></li>}
+      </ul>
+      <p className="bought__exp">
+        {live ? <>Keys valid until <strong>{fmtDate(b.expiresAt)}</strong>{b.nextExpiry && b.nextExpiry !== b.expiresAt && <> (first ones expire {fmtDate(b.nextExpiry)})</>}</> : 'All keys from your purchases have ended.'}
+      </p>
+      <p className="bought__orders">{b.orders.map((o, i) => <span key={o.ref}>{i > 0 && ' · '}<Link to={`/orders/${o.ref}`} className="text-link">{o.ref} ({o.quantity})</Link></span>)}</p>
+    </div>
+  )
+}
+
 function AccessNote({ access, slug }) {
   if (!access) return null
   if (access.status === 'ACTIVE') return (
@@ -63,7 +88,7 @@ export default function ProductPage() {
     </div></section>
   )
   if (!data) return <section className="section"><div className="container"><Spinner /></div></section>
-  const { product: p, access } = data
+  const { product: p, access, purchases } = data
 
   const applyBox = (
     <div className="side-card apply-card" id="apply">
@@ -83,6 +108,7 @@ export default function ProductPage() {
             <h1>{p.title}</h1>
             <p className="notice"><Icon name="lock" size={18} /> This software is not available for purchase right now. Existing licence keys still work.</p>
             <AccessNote access={access} slug={p.slug} />
+            <Purchases purchases={purchases} />
           </div>
           {applyBox}
           <p className="center"><Link to="/" className="text-link">Browse other software</Link></p>
@@ -109,6 +135,7 @@ export default function ProductPage() {
             <ul className="tag-row">{p.tags.map((t) => <li key={t}>#{t}</li>)}</ul>
             <div className="sw-buy__price"><strong>{money(p.price)}</strong><span>per account · {p.validityMonths}-month licence</span></div>
             <AccessNote access={access} slug={p.slug} />
+            <Purchases purchases={purchases} />
             <div className="hero__btns">
               <button className="btn btn--primary" disabled={!p.purchasable} onClick={() => nav(`/checkout/${p.slug}`)}>Buy Now</button>
               <a href="#apply" className="btn btn--outline">Apply Licence Code</a>

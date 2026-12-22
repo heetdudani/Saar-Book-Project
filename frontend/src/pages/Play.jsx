@@ -8,13 +8,22 @@ import { NeedLogin, Spinner } from '../components/StoreBits.jsx'
 import { useLive } from '../live.js'
 
 const ENDED = {
-  REPLACED: ['Opened somewhere else', 'This software was opened on another device or tab, so it was closed here. Only one place at a time is allowed.'],
+  REPLACED: ['Opened somewhere else', 'This software was opened on another device or browser, so it was closed here. Only one place at a time is allowed.'],
+  REOPENED: ['Opened in another tab', 'You opened this software again in another tab of this browser, so this window was closed.'],
   REVOKED: ['Licence revoked', 'An administrator revoked your licence key, so the software was closed.'],
   EXPIRED: ['Licence expired', 'Your licence expired, so the software was closed.'],
   TIMEOUT: ['Session timed out', 'The connection was lost for too long. Open the software again to continue.'],
   CLOSED: ['Software closed', 'You closed the software.'],
   UNKNOWN: ['Session not found', 'Open the software again.'],
 }
+// A random id for this browser, so re-opening here (reload, second tab, quick re-open) is never "somewhere else"
+const clientId = (() => {
+  try {
+    let id = localStorage.getItem('sb-device')
+    if (!id) { id = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)); localStorage.setItem('sb-device', id) }
+    return id
+  } catch { return null }
+})()
 const timeOnly = (d) => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 
 export default function Play() {
@@ -24,6 +33,7 @@ export default function Play() {
   const [state, setState] = useState({ phase: 'loading' })
   const session = useRef(null)
   const pendingEnd = useRef(null)
+  const starting = useRef(false) // stops a second "open" while the first is still on its way
 
   const endSession = (useBeacon) => {
     const s = session.current
@@ -35,15 +45,17 @@ export default function Play() {
   }
 
   const start = async (force = false) => {
+    if (starting.current) return
+    starting.current = true
     setState({ phase: 'loading' })
     try {
       const p = await api(`/products/${slug}`)
-      const d = await api('/sessions/start', { method: 'POST', body: { productId: p.product.id, force } })
+      const d = await api('/sessions/start', { method: 'POST', body: { productId: p.product.id, force, clientId } })
       session.current = d
       setState({ phase: 'open', data: d, lastBeat: Date.now() })
     } catch (e) {
       setState({ phase: e.code === 'IN_USE_ELSEWHERE' ? 'elsewhere' : 'error', error: e })
-    }
+    } finally { starting.current = false }
   }
 
   useEffect(() => {
@@ -101,7 +113,7 @@ export default function Play() {
       <section className="section"><div className="container container--read play-msg">
         <Icon name="laptop" size={34} />
         <h1>Already open somewhere else</h1>
-        <p>This software is open on <strong>{o?.device || 'another device'}</strong> since {o ? timeOnly(o.startedAt) : '—'}. One place at a time is allowed.</p>
+        <p>This software is open on <strong>{o?.device || 'another device'}</strong> (another browser) since {o ? timeOnly(o.startedAt) : '—'}. One place at a time is allowed.</p>
         <div className="hero__btns"><button className="btn btn--primary" onClick={() => start(true)}>Open here instead</button><Link to="/account" className="btn btn--outline">Back to my software</Link></div>
         <p className="fine">“Open here instead” closes it on the other device.</p>
       </div></section>

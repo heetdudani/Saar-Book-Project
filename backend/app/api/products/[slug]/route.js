@@ -36,5 +36,22 @@ export const GET = handle(async (req, { params }) => {
       access = { status: active.length ? 'ACTIVE' : keyStatus(best), expiresAt: iso(best.expires_at), code: best.code, keys: mine.length, usage: usageForKey(best.id) }
     }
   }
-  return ok({ product, access })
+  // What the signed-in user bought of this product (paid orders and their keys)
+  let purchases = null
+  if (user) {
+    const orders = db.prepare("SELECT * FROM orders WHERE user_id = ? AND product_id = ? AND status = 'PAID' ORDER BY paid_at DESC").all(user.id, p.id)
+    if (orders.length) {
+      const keys = keyRows(`WHERE l.order_id IN (${orders.map(() => '?').join(',')})`, orders.map((o) => o.id))
+      const count = (st) => keys.filter((k) => keyStatus(k) === st).length
+      const live = keys.filter((k) => ['UNUSED', 'ACTIVATED'].includes(keyStatus(k)))
+      purchases = {
+        orders: orders.map((o) => ({ ref: o.ref, quantity: o.quantity, total: o.total, paidAt: iso(o.paid_at) })),
+        accounts: orders.reduce((n, o) => n + o.quantity, 0),
+        activated: count('ACTIVATED'), unused: count('UNUSED'), expired: count('EXPIRED'), revoked: count('REVOKED'),
+        expiresAt: live.length ? iso(Math.max(...live.map((k) => k.expires_at))) : null,
+        nextExpiry: live.length ? iso(Math.min(...live.map((k) => k.expires_at))) : null,
+      }
+    }
+  }
+  return ok({ product, access, purchases })
 })

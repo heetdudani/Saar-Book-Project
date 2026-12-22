@@ -5,9 +5,10 @@ import { api, money, fmtDate, fmtDateTime } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { ApplyCodeForm, Badge, CopyKey, Empty, ErrorNote, NeedLogin, Spinner, UsageText } from '../components/StoreBits.jsx'
 import { useLive } from '../live.js'
+import OpenSoftware from '../components/OpenSoftware.jsx'
 
 const TABS = [['software', 'My software'], ['orders', 'My orders'], ['apply', 'Apply licence code']]
-const REASONS = { UNKNOWN_KEY: 'key not found', EXPIRED: 'key expired', REVOKED: 'key revoked', WRONG_PRODUCT: 'key for another product', ALREADY_USED: 'already used by another account', ALREADY_YOURS: 'already active on your account', ASSIGNED_TO_OTHER: 'reserved for another account' }
+const REASONS = { UNKNOWN_KEY: 'key not found', EXPIRED: 'key expired', REVOKED: 'key revoked', WRONG_PRODUCT: 'key for another product', ALREADY_USED: 'already used by another account', ALREADY_YOURS: 'already active on your account', ALREADY_HAS_ACCESS: 'you already have an active key for this software', ASSIGNED_TO_OTHER: 'reserved for another account' }
 
 function MySoftware({ data }) {
   if (!data.products.length) return <Empty icon="laptop" title="No software activated yet"><p>Buy software or apply a licence code you received.</p><div className="hero__btns"><Link to="/" className="btn btn--primary">Browse software</Link><Link to="/account?tab=apply" className="btn btn--outline">Apply licence code</Link></div></Empty>
@@ -33,7 +34,8 @@ function MySoftware({ data }) {
   )
 }
 
-function MyOrders({ orders }) {
+function MyOrders({ orders, mine = [], onChange }) {
+  const active = (id) => mine.find((p) => p.id === id && p.status === 'ACTIVE')
   if (!orders.length) return <Empty icon="cart" title="No orders yet"><Link to="/" className="btn btn--primary">Browse software</Link></Empty>
   return (
     <ul className="orders">
@@ -45,6 +47,12 @@ function MyOrders({ orders }) {
             <span>{o.quantity} × {money(o.unitPrice)} = <strong>{money(o.total)}</strong></span>
             <Badge status={o.status} />
           </div>
+          {o.status === 'PAID' && (
+            <div className="order-card__open">
+              <OpenSoftware product={o.product} keys={o.keys} active={!!active(o.product.id)} inUse={active(o.product.id)?.usage?.inUse} onActivated={onChange} />
+              <Link to={`/orders/${o.ref}`} className="text-link">Order details</Link>
+            </div>
+          )}
           {o.status === 'PAID' && (
             <ul className="mini-keys">
               {o.keys.map((k) => (
@@ -94,7 +102,7 @@ export default function Account() {
         <div className="container">
           <ErrorNote error={error} onRetry={load} />
           {tab === 'software' && (lic ? <MySoftware data={lic} /> : !error && <Spinner />)}
-          {tab === 'orders' && (orders ? <MyOrders orders={orders} /> : !error && <Spinner />)}
+          {tab === 'orders' && (orders ? <MyOrders orders={orders} mine={lic?.products} onChange={load} /> : !error && <Spinner />)}
           {tab === 'apply' && (
             <div className="two-col two-col--top">
               <div className="panel-card">

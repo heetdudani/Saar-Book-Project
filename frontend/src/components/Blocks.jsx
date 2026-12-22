@@ -1,5 +1,6 @@
 // Reusable building blocks shared by all inner pages.
 import { api } from '../api.js'
+import Select from './Select.jsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from './Icons.jsx'
@@ -213,10 +214,17 @@ export function PeopleGrid({ people, cols = 4 }) {
 }
 
 /* Shared enquiry form ("Request a demo or sample pack") */
+/** A dropdown that works inside a plain form (value is read with FormData) */
+function FormSelect({ name, required, options, 'aria-label': label }) {
+  const [v, setV] = useState('')
+  return <Select name={name} required={required} value={v} onChange={setV} options={options} placeholder="Choose one" aria-label={label} />
+}
+
 export function EnquiryForm({ title = 'Request a demo or sample pack', text = 'Tell us what you teach and we will bring the right books.', button = 'Request a demo', contact }) {
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
+  const fe = err?.fields || {}
   const submit = async (e) => {
     e.preventDefault()
     if (busy) return
@@ -239,27 +247,28 @@ export function EnquiryForm({ title = 'Request a demo or sample pack', text = 'T
       ) : (
         <>
           <div className="form-grid">
-            <label className="field"><span>Full name</span><input name="name" required minLength={2} maxLength={80} placeholder="Priya Sharma" /></label>
-            <label className="field"><span>Work email</span><input name="email" type="email" required maxLength={254} placeholder="priya@school.edu.in" /></label>
+            <label className="field"><span>Full name</span><input name="name" required minLength={2} maxLength={80} placeholder="Priya Sharma" />{fe.name && <em className="field-err">{fe.name}</em>}</label>
+            <label className="field"><span>Work email</span><input name="email" type="email" required maxLength={254} placeholder="priya@school.edu.in" />{fe.email && <em className="field-err">{fe.email}</em>}</label>
             <label className="field"><span>Phone {contact && <em>Optional</em>}</span><input name="phone" type="tel" maxLength={30} required={!contact} placeholder="+91 98765 43210" /></label>
             <label className="field"><span>{contact ? 'School or organisation' : 'School'}</span><input name="organisation" required maxLength={120} placeholder="Sunrise Public School" /></label>
             {contact ? (
-              <label className="field field--full"><span>Enquiring for</span>
-                <select name="topic" defaultValue=""><option value="" disabled>Choose one</option><option>School</option><option>Organisation</option><option>Parent</option><option>Other</option></select>
-              </label>
+              <div className="field field--full"><span>Enquiring for</span>
+                <FormSelect name="topic" aria-label="Enquiring for" options={['School', 'Organisation', 'Parent', 'Other']} />
+              </div>
             ) : (
               <>
-                <label className="field"><span>You are</span>
-                  <select name="topic" required defaultValue=""><option value="" disabled>Choose one</option><option>Principal / Director</option><option>Coordinator</option><option>Teacher</option><option>Parent</option><option>Other</option></select>
-                </label>
+                <div className="field"><span>You are</span>
+                  <FormSelect name="topic" required aria-label="You are" options={['Principal / Director', 'Coordinator', 'Teacher', 'Parent', 'Other']} />
+                </div>
                 <label className="field"><span>Grades <em>Optional</em></span><input name="grades" maxLength={60} placeholder="Grades 1–3" /></label>
               </>
             )}
             <label className="field field--full"><span>{contact ? 'How can we help?' : <>Anything else? <em>Optional</em></>}</span>
               <textarea name="message" rows="4" maxLength={3000} minLength={contact ? 5 : undefined} required={contact} placeholder={contact ? 'Curriculum for pre-primary, teacher training, a catalogue…' : 'When you are planning to adopt, how many sections, anything you want to see.'} />
+              {fe.message && <em className="field-err">{fe.message}</em>}
             </label>
           </div>
-          {err && <p className="form-error" role="alert">{err.code === 'OFFLINE' ? 'Server not reachable. Please try again in a moment.' : err.message}</p>}
+          {err && !Object.keys(fe).length && <p className="form-error" role="alert">{err.code === 'OFFLINE' ? 'Server not reachable. Please try again in a moment.' : err.message}</p>}
           <button className="btn btn--primary btn--block" disabled={busy}>{busy ? 'Sending…' : <>{button} <Icon name="arrow" size={16} /></>}</button>
           <p className="form-card__note"><Icon name="lock" size={13} /> We use your details only to answer this enquiry.</p>
         </>

@@ -29,6 +29,7 @@ More detail behind the [README](../README.md): how to check each PRD test, the l
 
 - One key = one product = one account. Statuses: **Unused, Activated, Expired, Revoked**.
 - Purchase keys are unassigned and belong to the first account that redeems them. Admin-assigned keys can only be used by that email.
+- **One active key per software per account:** a second key for the same software is refused (“already active on your account until …”) until the first one expires or is revoked. The check and the claim are one database update, so two keys sent at the same moment cannot both succeed.
 - Validity is counted in **calendar months from issue** (10 Jan 10:00 + 3 months = 10 Apr 10:00; 31 Jan + 1 month = 28/29 Feb). Activation does not restart the clock.
 - Default validity is 3 months (Admin → Settings). Each product has its own licence duration; admins can choose a validity when generating keys. Changes only affect keys issued later.
 - Expired or revoked keys end access and cannot be activated; their history is kept.
@@ -40,7 +41,8 @@ Not required by the PRD, added on top without changing any PRD rule.
 
 - A user with an activated key sees **Open software** (My Account → My software, or the product page). It opens a demo software window; real software delivery is out of scope.
 - While open, the window sends a signal every 30 s. Closing it (button, tab close or leaving the page) records the close time. No signal for 90 s counts as closed.
-- **One place at a time per key:** opening it on a second device/tab shows “Already open somewhere else” with **Open here instead**, which closes the other one.
+- **One place at a time per key:** opening it in another browser or device shows “Already open somewhere else” with **Open here instead**, which closes the other one. In the same browser (reload, a second tab, opening it again) it simply opens; the older tab closes with “Opened in another tab”. Each browser keeps a random id (`sb-device`) for this.
+- **Open from an order:** My orders and the order page have **Open software**. If the buyer has not activated a key yet, **Use a key & open** activates one of the order’s unused keys on their own account (after asking) and opens the software.
 - Revoking a key closes the open software within about a second; when a key expires it closes within a few seconds of the expiry time.
 - Who sees it: the student (“In use now” / “Last used 21 Dec, 3:40 – 4:15 pm”), the teacher who bought the keys (per key in My orders and on the order page), and the admin (Usage column and session history on each key, “In use right now” on the dashboard, CSV export).
 - Sample data: Student 1 has three past sessions on `SB-MLAB-STU1-2026`.
@@ -50,6 +52,13 @@ Not required by the PRD, added on top without changing any PRD rule.
 Pages update by themselves — no refresh needed. The API keeps one Server-Sent Events stream open (`GET /api/events`). Whenever products, orders, keys or software usage change, it sends a small event (no private data) and each open page reloads its own data through the normal API. Examples: the admin dashboard shows a student opening or closing the software within a second; the teacher’s order page shows a key being activated; putting a product on hold removes it from an open store page. The admin sidebar shows “Live updates on”, and the connection reconnects by itself.
 
 ### Other protections and admin tools
+
+- **Payment:** paying shows a “Processing your payment” screen, then a success page with the order summary and the keys.
+- **Product page for buyers:** someone who bought the software sees “You bought N accounts” with how many keys are activated or unused, until when they are valid, and links to the orders.
+- **Dialogs and dropdowns:** confirmations (delete, revoke, leave without saving) use the site’s own centred dialog box, and every dropdown uses one shared design (`components/Dialog.jsx`, `components/Select.jsx`). Category and audience in the product editor can be picked from the list or typed.
+- **Welcome and saved messages:** after logging in, a “Welcome back, …” card slides in at the top right for a few seconds (“Welcome to Saar Books, …” after sign-up). Saving, publishing or holding a product shows a “Saved” dialog that says what happened.
+- **Length limits:** product title up to 80 characters and URL slug up to 60; the editor shows a counter.
+- **Form errors:** a field that needs fixing turns red with its message under it; the message clears as soon as the field is edited.
 
 - **Too many wrong attempts:** 5 wrong passwords for one email lock that email for 15 minutes; 10 wrong licence keys from one account pause activation for 10 minutes; the contact form accepts 5 messages per email per hour. The limits are kept in server memory and reset when the API restarts.
 - **Contact messages:** the Contact page and demo-request form save to the database. Admins read them under **Admin → Messages** (unread count in the menu, mark read/unread, reply by email, delete).
@@ -74,6 +83,10 @@ frontend/
   src/pages/admin/       admin panel (Dashboard, Products, Keys, Orders, Users, Messages, Settings)
   src/components/        shared UI
   src/components/BookLoader.jsx   book loading screen (login, page change, refresh)
+  src/components/Dialog.jsx       site dialog boxes (confirm, prompt, alert)
+  src/components/Select.jsx       shared dropdown (also lets you type a new value)
+  src/components/OpenSoftware.jsx "Open software" / "Use a key & open" from an order
+  src/ui.css             button colours, dialogs, dropdowns, field errors, payment pages
   src/loader.css         styles for the book loader
   src/unsaved.js         "unsaved changes" warning in the product editor
   src/live.js            real-time updates (useLive hook)

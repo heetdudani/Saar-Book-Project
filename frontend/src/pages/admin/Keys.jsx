@@ -6,6 +6,8 @@ import { Badge, CopyKey, ErrorNote, Spinner, UsageText } from '../../components/
 import { AdminHead } from './AdminLayout.jsx'
 import { EventTag } from './Dashboard.jsx'
 import { useLive } from '../../live.js'
+import Select from '../../components/Select.jsx'
+import { dialog } from '../../components/Dialog.jsx'
 
 function GenerateModal({ products, onClose, onDone }) {
   const [f, setF] = useState({ productId: '', count: 1, validityMonths: '', emails: '' })
@@ -42,13 +44,12 @@ function GenerateModal({ products, onClose, onDone }) {
             <h2>Generate licence keys</h2>
             <p className="auth__sub">Issue keys manually — for schools paying offline, replacements or demos.</p>
             <form className="form" onSubmit={submit}>
-              <label className="field"><span>Product *</span>
-                <select required value={f.productId} onChange={(e) => setF({ ...f, productId: e.target.value, validityMonths: products.find((p) => p.id === Number(e.target.value))?.validityMonths || '' })}>
-                  <option value="" disabled>Choose a product</option>
-                  {products.map((p) => <option key={p.id} value={p.id}>{p.title}{p.status !== 'PUBLISHED' ? ` (${p.status.toLowerCase()})` : ''}</option>)}
-                </select>
+              <div className="field"><span>Product *</span>
+                <Select name="productId" required aria-label="Product" placeholder="Choose a product" value={f.productId} invalid={!!error?.fields?.productId}
+                  onChange={(v) => setF({ ...f, productId: v, validityMonths: products.find((p) => p.id === Number(v))?.validityMonths || '' })}
+                  options={products.map((p) => ({ value: String(p.id), label: p.title + (p.status !== 'PUBLISHED' ? ` (${p.status === 'HOLD' ? 'on hold' : p.status.toLowerCase()})` : '') }))} />
                 {error?.fields?.productId && <em className="field-err">{error.fields.productId}</em>}
-              </label>
+              </div>
               <div className="form-grid">
                 <label className="field"><span>Number of keys *</span><input type="number" min="1" max="200" required value={f.count} onChange={set('count')} />{error?.fields?.count && <em className="field-err">{error.fields.count}</em>}</label>
                 <label className="field"><span>Valid for (months) *</span><input type="number" min="1" max="36" required value={f.validityMonths} onChange={set('validityMonths')} placeholder="3" />{error?.fields?.validityMonths && <em className="field-err">{error.fields.validityMonths}</em>}</label>
@@ -58,7 +59,7 @@ function GenerateModal({ products, onClose, onDone }) {
                 <small className="fine">{emails.length ? `${emails.length} of ${f.count} key(s) will be reserved for these accounts; the rest can be redeemed by anyone.` : 'Leave empty and the first account to redeem each key gets it.'}</small>
                 {error?.fields?.assignedEmails && <em className="field-err">{error.fields.assignedEmails}</em>}
               </label>
-              {error && !error.fields && <ErrorNote error={error} />}
+              {error && !Object.keys(error.fields || {}).length && <ErrorNote error={error} />}
               {product && <p className="fine">Expires {f.validityMonths || product.validityMonths} calendar months from now.</p>}
               <button className="btn btn--primary btn--block" disabled={busy}>{busy ? 'Generating…' : /^\d+$/.test(String(f.count)) && Number(f.count) >= 1 ? `Generate ${f.count} key${Number(f.count) > 1 ? 's' : ''}` : 'Generate keys'}</button>
             </form>
@@ -76,7 +77,11 @@ function Drawer({ id, onClose, onChanged }) {
   useEffect(() => { load() }, [id])
   useLive(['keys', 'usage', 'orders'], load)
   const revoke = async () => {
-    const reason = prompt('Why are you revoking this key? Access ends immediately.', 'Revoked by admin')
+    const reason = await dialog.prompt({
+      title: 'Revoke this licence key?', tone: 'danger', okText: 'Revoke key',
+      message: 'Access ends immediately and any open software is closed. The key and its history are kept.',
+      label: 'Reason (shown to the user)', defaultValue: 'Revoked by admin',
+    })
     if (reason === null) return
     try { await api(`/admin/licenses/${id}`, { method: 'PATCH', body: { action: 'revoke', reason } }); load(); onChanged() } catch (e) { setError(e) }
   }
@@ -158,8 +163,8 @@ export default function Keys() {
       )}
       <div className="filters-bar">
         <div className="search-field"><Icon name="search" size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search code, user or order" aria-label="Search keys" /></div>
-        <select value={f.productId} onChange={(e) => setP('productId', e.target.value)} aria-label="Product"><option value="">All products</option>{products.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select>
-        <select value={f.source} onChange={(e) => setP('source', e.target.value)} aria-label="Source"><option value="">Purchase + manual</option><option value="ORDER">Purchases</option><option value="MANUAL">Manual</option></select>
+        <Select size="sm" value={String(f.productId || '')} onChange={(v) => setP('productId', v)} aria-label="Product" options={[{ value: '', label: 'All products' }, ...products.map((p) => ({ value: String(p.id), label: p.title }))]} />
+        <Select size="sm" value={f.source} onChange={(v) => setP('source', v)} aria-label="Source" options={[{ value: '', label: 'Purchase + manual' }, { value: 'ORDER', label: 'Purchases' }, { value: 'MANUAL', label: 'Manual' }]} />
       </div>
       <ErrorNote error={error} onRetry={load} />
       {!d ? <Spinner /> : (

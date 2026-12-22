@@ -56,7 +56,7 @@ export function LoginForm({ initial = 'login', onDone, note }) {
       const u = mode === 'login' ? await login(f.email, f.password) : await register(f.name, f.email, f.password)
       onDone?.(u)
     } catch (ex) {
-      setErr({ message: ex.message, code: ex.code, status: ex.status }); setShake((n) => n + 1)
+      setErr({ message: ex.message, code: ex.code, status: ex.status, fields: ex.fields }); setShake((n) => n + 1)
     } finally { setBusy(false) }
   }
   const badLogin = err && !err.stale && err.status === 401
@@ -77,9 +77,9 @@ export function LoginForm({ initial = 'login', onDone, note }) {
             </div>
           </div>
         )}
-        {mode === 'signup' && <label className="field"><span>Full name</span><input required minLength={2} maxLength={60} pattern=".*\S.*\S.*" title="Enter your name (2 to 60 characters)" value={f.name} onChange={set('name')} placeholder="Priya Sharma" autoComplete="name" /></label>}
-        <label className="field"><span>Email</span><input type="email" required value={f.email} onChange={set('email')} placeholder="you@school.edu.in" autoComplete="email" aria-invalid={badLogin || undefined} /></label>
-        <label className="field"><span>Password</span><input type="password" required minLength={mode === 'signup' ? 6 : undefined} value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-invalid={badLogin || undefined} /></label>
+        {mode === 'signup' && <label className="field"><span>Full name</span><input required minLength={2} maxLength={60} pattern=".*\S.*\S.*" title="Enter your name (2 to 60 characters)" value={f.name} onChange={set('name')} placeholder="Priya Sharma" autoComplete="name" aria-invalid={!!err?.fields?.name || undefined} />{err?.fields?.name && <em className="field-err">{err.fields.name}</em>}</label>}
+        <label className="field"><span>Email</span><input type="email" required value={f.email} onChange={set('email')} placeholder="you@school.edu.in" autoComplete="email" aria-invalid={badLogin || !!err?.fields?.email || undefined} />{err?.fields?.email && <em className="field-err">{err.fields.email}</em>}</label>
+        <label className="field"><span>Password</span><input type="password" required minLength={mode === 'signup' ? 6 : undefined} value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-invalid={badLogin || undefined} aria-invalid={!!err?.fields?.password || undefined} />{err?.fields?.password && <em className="field-err">{err.fields.password}</em>}</label>
         <button className="btn btn--primary btn--block" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}</button>
       </form>
       <p className="auth__switch">
@@ -177,7 +177,7 @@ export function ApplyCodeForm({ product, onActivated }) {
 /* Extra feature: software usage summary for a key */
 const timeOnly = (d) => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
 const dayShort = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-const END = { CLOSED: 'closed', TIMEOUT: 'closed (no signal)', REPLACED: 'moved to another device', REVOKED: 'ended — key revoked', EXPIRED: 'ended — key expired' }
+const END = { CLOSED: 'closed', TIMEOUT: 'closed (no signal)', REPLACED: 'moved to another device', REOPENED: 'reopened in another tab', REVOKED: 'ended — key revoked', EXPIRED: 'ended — key expired' }
 export function UsageText({ usage, compact }) {
   if (!usage) return null
   if (usage.inUse) return <span className="usage usage--live"><span className="live-dot is-on" /> In use now · opened {timeOnly(usage.last.startedAt)}{!compact && usage.last.device ? ` on ${usage.last.device}` : ''}</span>

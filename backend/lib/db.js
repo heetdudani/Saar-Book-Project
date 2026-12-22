@@ -14,6 +14,9 @@ function open() {
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   db.exec(fs.readFileSync(path.join(ROOT, 'lib', 'schema.sql'), 'utf8'))
+  // Small upgrades for databases made by an older version
+  const cols = db.prepare('PRAGMA table_info(sessions)').all().map((c) => c.name)
+  if (!cols.includes('client_id')) db.exec('ALTER TABLE sessions ADD COLUMN client_id TEXT')
   return db
 }
 

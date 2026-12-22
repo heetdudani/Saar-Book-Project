@@ -95,6 +95,9 @@ export function productOut(p, { full = false } = {}) {
   }
 }
 
+// Length limits for a product's title and URL slug (the editor uses the same numbers)
+export const TITLE_MAX = 80
+export const SLUG_MAX = 60
 export const slugify = (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const strList = (v) => (Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : [])
 const reviewList = (v) => (Array.isArray(v) ? v
@@ -130,7 +133,9 @@ export function productRow(input, existing = null, targetStatus) {
 
   const errors = {}
   if (!row.title) errors.title = 'Title is required.'
+  else if (row.title.length > TITLE_MAX) errors.title = `Title can be at most ${TITLE_MAX} characters.`
   if (!row.slug) errors.slug = 'URL slug is required.'
+  else if (row.slug.length > SLUG_MAX) errors.slug = `URL slug can be at most ${SLUG_MAX} characters.`
   const clash = row.slug && db.prepare('SELECT id FROM products WHERE slug = ?').get(row.slug)
   if (clash && clash.id !== existing?.id) errors.slug = 'Another product already uses this URL.'
   // Numbers must always be sane, even for drafts

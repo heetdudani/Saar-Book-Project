@@ -5,6 +5,10 @@ import { api, money, fmtDate, fmtDateTime } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { Badge, CopyKey, ErrorNote, NeedLogin, Spinner, UsageText } from '../components/StoreBits.jsx'
 import { useLive } from '../live.js'
+import { BookLoader } from '../components/BookLoader.jsx'
+import OpenSoftware from '../components/OpenSoftware.jsx'
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function Keys({ order }) {
   const [copied, setCopied] = useState(false)
@@ -39,8 +43,13 @@ export default function OrderPage() {
   const [order, setOrder] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(null)
+  const [justPaid, setJustPaid] = useState(false)
+  const [access, setAccess] = useState(null) // this user's own access to the product
 
-  const load = () => api(`/orders/${ref}`).then((d) => setOrder(d.order)).catch(setError)
+  const load = () => api(`/orders/${ref}`).then((d) => {
+    setOrder(d.order)
+    if (d.order.status === 'PAID') api(`/products/${d.order.product.slug}`).then((p) => setAccess(p.access)).catch(() => {})
+  }).catch(setError)
   useEffect(() => { if (user) load() }, [ref, user?.id])
   useLive(['orders', 'keys', 'usage'], () => { if (user) load() })
 
@@ -59,17 +68,42 @@ export default function OrderPage() {
   const pay = async (outcome) => {
     if (busy) return
     setBusy(outcome); setError(null)
-    try { const d = await api(`/orders/${ref}/pay`, { method: 'POST', body: { outcome } }); setOrder(d.order) } catch (ex) { setError(ex); load() } finally { setBusy(null) }
+    const started = Date.now()
+    try {
+      const d = await api(`/orders/${ref}/pay`, { method: 'POST', body: { outcome } })
+      if (outcome !== 'cancel') await wait(Math.max(0, 1600 - (Date.now() - started))) // let the "processing" screen show
+      if (d.order.status === 'PAID') { setJustPaid(true); window.scrollTo({ top: 0 }) }
+      setOrder(d.order)
+      if (d.order.status === 'PAID') load()
+    } catch (ex) { setError(ex); load() } finally { setBusy(null) }
   }
   const s = order.status
 
   return (
     <section className="section checkout">
+      {(busy === 'success' || busy === 'failure') && (
+        <div className="pay-processing" role="status" aria-live="assertive">
+          <div className="pay-processing__card">
+            <BookLoader size="sm" label="Processing your payment" />
+            <p>{money(order.total)} · {order.product.title}</p>
+            <small><Icon name="lock" size={13} /> Secure simulated payment — please don’t close this page.</small>
+          </div>
+        </div>
+      )}
       <div className="container container--narrow">
+        {s === 'PAID' ? (
+          <div className={`pay-ok${justPaid ? ' pay-ok--new' : ''}`}>
+            <svg className="pay-ok__tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg>
+            <p className="eyebrow eyebrow--green">Order {order.ref}</p>
+            <h1>Payment successful</h1>
+            <p className="pay-ok__lead">Thank you, {user.name.split(' ')[0]}! Your {order.quantity} {order.product.title} licence key{order.quantity > 1 ? 's are' : ' is'} ready below.</p>
+          </div>
+        ) : (
         <div className="order-head">
           <div><p className="eyebrow eyebrow--red">Order {order.ref}</p><h1>{s === 'PAID' ? 'Payment successful' : s === 'CANCELLED' ? 'Order cancelled' : 'Complete your payment'}</h1></div>
           <Badge status={s} />
         </div>
+        )}
 
         <div className="order-summary">
           <img src={order.product.thumbnail} alt="" />
@@ -100,14 +134,19 @@ export default function OrderPage() {
 
         {s === 'PAID' && (
           <>
-            <dl className="lic__facts">
+            <dl className="lic__facts pay-facts">
               <div><dt>Order reference</dt><dd>{order.ref}</dd></div>
               <div><dt>Paid on</dt><dd>{fmtDateTime(order.paidAt)}</dd></div>
-              <div><dt>Keys expire on</dt><dd>{fmtDate(order.keys[0]?.expiresAt)}</dd></div>
+              <div><dt>Accounts</dt><dd>{order.quantity}</dd></div>
+              <div><dt>Keys valid until</dt><dd>{fmtDate(order.keys[0]?.expiresAt)}</dd></div>
               <div><dt>Total paid</dt><dd>{money(order.total)} <small>(simulated)</small></dd></div>
             </dl>
             <Keys order={order} />
-            <div className="hero__btns"><Link to="/account?tab=orders" className="btn btn--outline">All my orders</Link><Link to={`/software/${order.product.slug}#apply`} className="btn btn--primary">Activate one for myself</Link></div>
+            <div className="hero__btns pay-ok__btns">
+              <OpenSoftware product={order.product} keys={order.keys} active={access?.status === 'ACTIVE'} inUse={access?.usage?.inUse} size="md" onActivated={load} />
+              <Link to="/account?tab=orders" className="btn btn--neutral">All my orders</Link>
+              <Link to="/" className="btn btn--blue-outline">Browse more software</Link>
+            </div>
           </>
         )}
       </div>

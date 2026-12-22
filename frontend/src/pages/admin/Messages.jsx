@@ -4,6 +4,7 @@ import { api, fmtDateTime, timeAgo } from '../../api.js'
 import { ErrorNote, Spinner } from '../../components/StoreBits.jsx'
 import { AdminHead } from './AdminLayout.jsx'
 import { useLive } from '../../live.js'
+import { dialog } from '../../components/Dialog.jsx'
 
 /* Messages sent from the Contact page and the demo-request form */
 export default function Messages() {
@@ -21,7 +22,7 @@ export default function Messages() {
 
   const mark = async (m, read) => { try { await api(`/admin/messages/${m.id}`, { method: 'PATCH', body: { read } }); load() } catch (e) { setError(e) } }
   const remove = async (m) => {
-    if (!window.confirm(`Delete the message from ${m.name}? This cannot be undone.`)) return
+    if (!(await dialog.confirm({ title: 'Delete this message?', message: `The message from ${m.name} will be deleted for good. This cannot be undone.`, okText: 'Delete', tone: 'danger' }))) return
     try { await api(`/admin/messages/${m.id}`, { method: 'DELETE' }); setOpen(null); load() } catch (e) { setError(e) }
   }
   const toggle = (m) => { setOpen(open === m.id ? null : m.id); if (!m.readAt) mark(m, true) }

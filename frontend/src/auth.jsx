@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { toast } from './components/Toast.jsx'
 import { api, getToken, setToken } from './api.js'
 
 const AuthContext = createContext(null)
@@ -26,13 +27,19 @@ export function AuthProvider({ children }) {
 
   const finish = (d) => { setToken(d.token); setUser(d.user); setModal(null); return d.user }
   // Keep the book loader on screen for a moment so it is seen, then finish
-  const slow = async (call) => {
+  const slow = async (call, isNew) => {
     const started = Date.now()
     const pause = () => new Promise((r) => setTimeout(r, Math.max(0, 700 - (Date.now() - started))))
-    try { const d = await call; await pause(); return finish(d) } catch (e) { await pause(); throw e }
+    try {
+      const d = await call; await pause()
+      const u = finish(d)
+      const first = d.user.name.split(' ')[0]
+      toast({ title: isNew ? `Welcome to Saar Books, ${first}!` : `Welcome back, ${first}!`, text: isNew ? 'Your account is ready.' : `Signed in as ${d.user.email}`, avatar: first[0]?.toUpperCase() })
+      return u
+    } catch (e) { await pause(); throw e }
   }
   const login = (email, password) => slow(api('/auth/login', { method: 'POST', body: { email, password } }))
-  const register = (name, email, password) => slow(api('/auth/register', { method: 'POST', body: { name, email, password } }))
+  const register = (name, email, password) => slow(api('/auth/register', { method: 'POST', body: { name, email, password } }), true)
   const logout = () => { setToken(null); setUser(null) }
 
   return (

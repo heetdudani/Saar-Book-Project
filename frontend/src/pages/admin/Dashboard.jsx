@@ -28,7 +28,14 @@ export default function Dashboard() {
       <ul className="kpis">
         <li><Icon name="laptop" /><span>Published products</span><strong>{d.products.PUBLISHED || 0}</strong><small>{d.products.DRAFT || 0} draft · {d.products.HOLD || 0} on hold</small></li>
         <li><Icon name="cart" /><span>Paid orders</span><strong>{o('PAID').count}</strong><small>{money(o('PAID').total)} (simulated)</small></li>
-        <li><Icon name="close" /><span>Failed / cancelled</span><strong>{o('FAILED').count} / {o('CANCELLED').count}</strong><small>no keys created</small></li>
+        <li className="kpi-split">
+          <Icon name="close" /><span>Unpaid orders</span>
+          <div className="kpi-split__row">
+            <Link to="/admin/orders?status=FAILED"><strong>{o('FAILED').count}</strong><em>Failed</em></Link>
+            <Link to="/admin/orders?status=CANCELLED"><strong>{o('CANCELLED').count}</strong><em>Cancelled</em></Link>
+          </div>
+          <small>Total {o('FAILED').count + o('CANCELLED').count} · no keys created</small>
+        </li>
         <li><Icon name="key" /><span>Unused keys</span><strong>{d.keys.UNUSED}</strong><Link to="/admin/keys?status=UNUSED">View →</Link></li>
         <li><Icon name="check" /><span>Activated keys</span><strong>{d.keys.ACTIVATED}</strong><small>{d.keys.EXPIRED} expired · {d.keys.REVOKED} revoked</small></li>
       </ul>

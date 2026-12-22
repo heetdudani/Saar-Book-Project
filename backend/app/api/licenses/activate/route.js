@@ -26,7 +26,7 @@ export const POST = handle(async (req) => {
   if (wait) return fail(429, 'TOO_MANY_ATTEMPTS', `Too many wrong keys. Try again in ${inWords(wait)}.`, { retryAfter: wait })
 
   const deny = (status, reason, message, extra = {}) => {
-    if (reason !== 'ALREADY_YOURS') addAttempt(limitKey)
+    if (reason !== 'ALREADY_YOURS' && reason !== 'ALREADY_HAS_ACCESS') addAttempt(limitKey)
     logEvent({ licenseId: key?.id ?? null, code, type: 'ACTIVATION_FAILED', reason, userId: user.id })
     publish('keys')
     return fail(status, reason, message, extra)
@@ -48,11 +48,27 @@ export const POST = handle(async (req) => {
     return deny(403, 'ASSIGNED_TO_OTHER', 'This key is reserved for a different account. Sign in with the account it was issued to.')
   }
 
-  // Atomic claim: only one request can move the key from unused to activated
+  // One active key per product per account: a second key waits until the first expires or is revoked
   const t = now()
+  const activeMine = () => db.prepare(`SELECT * FROM licenses WHERE product_id = ? AND activated_by = ? AND revoked_at IS NULL AND expires_at > ?
+    ORDER BY expires_at DESC LIMIT 1`).get(key.product_id, user.id, t)
+  const hasAccess = (mine) => deny(409, 'ALREADY_HAS_ACCESS',
+    `${product.title} is already active on your account until ${new Date(mine.expires_at).toDateString()}. You can activate another key after it expires or is revoked.`,
+    { product, expiresAt: iso(mine.expires_at) })
+  const mine = activeMine()
+  if (mine) return hasAccess(mine)
+
+  // Atomic claim: only one request can move the key from unused to activated,
+  // and only if this account still has no other active key for the product
   const claimed = db.prepare(`UPDATE licenses SET activated_by = ?, activated_at = ?
-    WHERE id = ? AND activated_by IS NULL AND revoked_at IS NULL AND expires_at > ?`).run(user.id, t, key.id, t)
-  if (claimed.changes !== 1) return deny(409, 'ALREADY_USED', 'This key has just been used by another account.')
+    WHERE id = ? AND activated_by IS NULL AND revoked_at IS NULL AND expires_at > ?
+      AND NOT EXISTS (SELECT 1 FROM licenses o WHERE o.product_id = ? AND o.activated_by = ? AND o.revoked_at IS NULL AND o.expires_at > ?)`)
+    .run(user.id, t, key.id, t, key.product_id, user.id, t)
+  if (claimed.changes !== 1) {
+    const nowMine = activeMine()
+    if (nowMine) return hasAccess(nowMine)
+    return deny(409, 'ALREADY_USED', 'This key has just been used by another account.')
+  }
 
   publish('keys')
   logEvent({ licenseId: key.id, type: 'ACTIVATED', userId: user.id, at: t })

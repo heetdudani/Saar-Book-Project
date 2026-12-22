@@ -5,6 +5,8 @@ import { api, money, fmtDate } from '../../api.js'
 import { Badge, ErrorNote, Spinner } from '../../components/StoreBits.jsx'
 import { AdminHead } from './AdminLayout.jsx'
 import { useLive } from '../../live.js'
+import Select from '../../components/Select.jsx'
+import { dialog } from '../../components/Dialog.jsx'
 
 export default function Products() {
   const [d, setD] = useState(null)
@@ -35,10 +37,11 @@ export default function Products() {
   }
   const setStatus = async (p, status) => { try { await api(`/admin/products/${p.id}`, { method: 'PATCH', body: { status } }); load() } catch (e) { setError(e) } }
   const remove = async (p) => {
-    if (!confirm(`Delete “${p.title}”?\n\nThe listing will be removed. Past orders and licence keys are kept, and existing keys keep working.`)) return
+    const ok = await dialog.confirm({ title: `Delete “${p.title}”?`, message: 'The listing will be removed from the store. Past orders and licence keys are kept, and existing keys keep working.', okText: 'Delete', tone: 'danger' })
+    if (!ok) return
     try { await api(`/admin/products/${p.id}`, { method: 'DELETE' }); load() } catch (e) { setError(e) }
   }
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
 
   return (
     <>
@@ -47,9 +50,9 @@ export default function Products() {
       </AdminHead>
       <div className="filters-bar">
         <div className="search-field"><Icon name="search" size={16} /><input value={f.q} onChange={set('q')} placeholder="Search by title" aria-label="Search by title" /></div>
-        <select value={f.category} onChange={set('category')} aria-label="Category"><option value="">All categories</option>{d?.categories.map((c) => <option key={c}>{c}</option>)}</select>
-        <select value={f.audience} onChange={set('audience')} aria-label="Audience"><option value="">All audiences</option>{d?.audiences.map((c) => <option key={c}>{c}</option>)}</select>
-        <select value={f.status} onChange={set('status')} aria-label="Status"><option value="">All statuses</option><option value="PUBLISHED">Published</option><option value="DRAFT">Draft</option><option value="HOLD">On hold</option></select>
+        <Select size="sm" value={f.category} onChange={set('category')} aria-label="Category" options={[{ value: '', label: 'All categories' }, ...(d?.categories || [])]} />
+        <Select size="sm" value={f.audience} onChange={set('audience')} aria-label="Audience" options={[{ value: '', label: 'All audiences' }, ...(d?.audiences || [])]} />
+        <Select size="sm" value={f.status} onChange={set('status')} aria-label="Status" options={[{ value: '', label: 'All statuses' }, { value: 'PUBLISHED', label: 'Published' }, { value: 'DRAFT', label: 'Draft' }, { value: 'HOLD', label: 'On hold' }]} />
         {filtered && <button className="text-link" onClick={() => setF({ q: '', category: '', audience: '', status: '' })}>Clear</button>}
         <span className="fine save-state">{saving ? 'Saving order…' : saved ? '✓ Order saved' : filtered ? 'Clear filters to reorder' : 'Drag ⋮⋮ to reorder'}</span>
       </div>
@@ -77,11 +80,12 @@ export default function Products() {
                   <td>{p.keyCount}</td>
                   <td><small>{fmtDate(p.updatedAt)}</small></td>
                   <td className="cell-actions">
-                    <Link to={`/admin/products/${p.id}`} className="btn btn--outline btn--sm">Edit</Link>
-                    <Link to={`/software/${p.slug}`} target="_blank" className="btn btn--outline btn--sm" title="Preview" aria-label={`Preview ${p.title}`}><Icon name="eye" size={14} /></Link>
-                    {p.status !== 'PUBLISHED' && <button className="btn btn--primary btn--sm" onClick={() => setStatus(p, 'PUBLISHED')}>Publish</button>}
-                    {p.status === 'PUBLISHED' && <button className="btn btn--outline btn--sm" onClick={() => setStatus(p, 'HOLD')}>Hold</button>}
-                    <button className="icon-btn" aria-label={`Delete ${p.title}`} title="Delete" onClick={() => remove(p)}><Icon name="close" size={16} /></button>
+                    <Link to={`/admin/products/${p.id}`} className="btn btn--xs btn--blue-outline">Edit</Link>
+                    <Link to={`/software/${p.slug}`} target="_blank" className="btn btn--xs btn--neutral btn--icon" title="Preview page" aria-label={`Preview ${p.title}`}><Icon name="eye" size={15} /></Link>
+                    {p.status !== 'PUBLISHED'
+                      ? <button className="btn btn--xs btn--green act-status" onClick={() => setStatus(p, 'PUBLISHED')}>Publish</button>
+                      : <button className="btn btn--xs btn--amber-outline act-status" onClick={() => setStatus(p, 'HOLD')}>Hold</button>}
+                    <button className="btn btn--xs btn--danger-outline btn--icon" aria-label={`Delete ${p.title}`} title="Delete" onClick={() => remove(p)}><Icon name="close" size={15} /></button>
                   </td>
                 </tr>
               ))}

@@ -64,7 +64,8 @@ Step-by-step checks for every PRD test are in **[docs/GUIDE.md](docs/GUIDE.md)**
 - “Hold” and “unpublish” are the same action. Drafts need only a title; publishing needs every field.
 - Products on hold or deleted keep their existing keys working; deleting is a soft delete, so orders and key history stay.
 - One order is for one product, 1–100 accounts. Prices are whole rupees.
-- A user who activates a second key for the same product keeps access until the later expiry date.
+- Product titles are at most 80 characters and URL slugs at most 60 (checked in the editor and on the server).
+- An account can have only one active key per software. A second key for the same software is refused until the first one expires or is revoked.
 - Ratings, reviews and contact details are sample data.
 
 ## 5. Known limitations
@@ -78,5 +79,5 @@ Step-by-step checks for every PRD test are in **[docs/GUIDE.md](docs/GUIDE.md)**
 
 ## More
 
-- [docs/GUIDE.md](docs/GUIDE.md) — how to check each PRD test, licence rules, extra features (software usage, real-time updates, loading screen, messages) and project structure.
+- [docs/GUIDE.md](docs/GUIDE.md) — how to check each PRD test, licence rules, extra features (software usage, real-time updates, loading screen, messages, payment success page, opening software from an order, purchase details on the product page, site dialogs and dropdowns, welcome message after login, “saved” confirmation in the product editor) and project structure.
 - [backend/docs/API.md](backend/docs/API.md) — API reference.

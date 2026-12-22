@@ -12,7 +12,6 @@ export const BRAND = {
 
 export const NAV = [
   { label: 'Software', to: '/' },
-  { label: 'Apply Licence Code', to: '/account?tab=apply' },
   { label: 'My Account', to: '/account' },
   { label: 'About', to: '/about-us' },
   { label: 'Contact Us', to: '/contact' },

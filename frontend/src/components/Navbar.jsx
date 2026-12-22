@@ -61,7 +61,6 @@ function UserMenu() {
         <li className="user-menu__who"><strong className="u-name">{user.name}</strong><small>{user.email}</small></li>
         <li><Link to="/account" onClick={() => setOpen(false)}>My software</Link></li>
         <li><Link to="/account?tab=orders" onClick={() => setOpen(false)}>My orders</Link></li>
-        <li><Link to="/account?tab=apply" onClick={() => setOpen(false)}>Apply licence code</Link></li>
         {user.role === 'ADMIN' && <li><Link to="/admin" onClick={() => setOpen(false)}>Admin panel</Link></li>}
         <li><button onClick={() => { logout(); setOpen(false); nav('/') }}>Log out</button></li>
       </ul>

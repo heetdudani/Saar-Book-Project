@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Link, Outlet } from 'react-router-dom'
+import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom'
 import Icon from '../../components/Icons.jsx'
 import { useAuth } from '../../auth.jsx'
 import { NeedLogin, Spinner } from '../../components/StoreBits.jsx'
 import { useLive, useLiveStatus } from '../../live.js'
 import { api } from '../../api.js'
-import { guardLink, confirmLeave } from '../../unsaved.js'
+import { guardLink, confirmLeave, setNavigator } from '../../unsaved.js'
 
 const NAV = [
   ['', 'Dashboard', 'grid'],
@@ -19,6 +19,8 @@ const NAV = [
 
 export default function AdminLayout() {
   const { user, ready, logout } = useAuth()
+  const navigate = useNavigate()
+  useEffect(() => { setNavigator(navigate); return () => setNavigator(null) }, [navigate])
   const live = useLiveStatus()
   const [unread, setUnread] = useState(0)
   const isAdmin = user?.role === 'ADMIN'
@@ -44,7 +46,7 @@ export default function AdminLayout() {
         <div className="admin__me">
           <span className="user-menu__avatar">{user.name[0]}</span>
           <div><strong>{user.name}</strong><small>{user.email}</small></div>
-          <button className="icon-btn" aria-label="Log out" onClick={() => confirmLeave() && logout()}><Icon name="logout" size={18} /></button>
+          <button className="icon-btn" aria-label="Log out" onClick={async () => { if (await confirmLeave()) logout() }}><Icon name="logout" size={18} /></button>
         </div>
       </aside>
       <main className="admin__main"><Outlet /></main>

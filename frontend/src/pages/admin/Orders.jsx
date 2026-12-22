@@ -5,12 +5,13 @@ import { api, money, fmtDateTime } from '../../api.js'
 import { Badge, CopyKey, ErrorNote, Spinner, UsageText } from '../../components/StoreBits.jsx'
 import { AdminHead } from './AdminLayout.jsx'
 import { useLive } from '../../live.js'
+import Select from '../../components/Select.jsx'
 
 export default function Orders() {
   const [d, setD] = useState(null)
   const [error, setError] = useState(null)
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') || '') // dashboard links here with ?q=<order ref>
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState(() => new URLSearchParams(window.location.search).get('status') || '') // dashboard links here with ?status=
   const [open, setOpen] = useState(null)
   const load = () => api(`/admin/orders?${new URLSearchParams({ q, status })}`).then(setD).catch(setError)
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t) }, [q, status])
@@ -21,7 +22,7 @@ export default function Orders() {
       <AdminHead title="Orders" text="Every checkout, including failed and cancelled payments (which never create keys)." />
       <div className="filters-bar">
         <div className="search-field"><Icon name="search" size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order reference or buyer" aria-label="Search orders" /></div>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="">All statuses</option><option value="PAID">Paid</option><option value="PENDING">Awaiting payment</option><option value="FAILED">Failed</option><option value="CANCELLED">Cancelled</option></select>
+        <Select size="sm" value={status} onChange={setStatus} aria-label="Status" options={[{ value: '', label: 'All statuses' }, { value: 'PAID', label: 'Paid' }, { value: 'PENDING', label: 'Awaiting payment' }, { value: 'FAILED', label: 'Failed' }, { value: 'CANCELLED', label: 'Cancelled' }]} />
       </div>
       <ErrorNote error={error} onRetry={load} />
       {!d ? <Spinner /> : (

@@ -98,7 +98,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   started_at    INTEGER NOT NULL,
   last_seen_at  INTEGER NOT NULL,
   ended_at      INTEGER,
-  end_reason    TEXT                      -- CLOSED | TIMEOUT | REPLACED | REVOKED | EXPIRED
+  end_reason    TEXT,                     -- CLOSED | TIMEOUT | REPLACED | REOPENED | REVOKED | EXPIRED
+  client_id     TEXT                      -- random id of the browser that opened it
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_license ON sessions(license_id, ended_at);
 
